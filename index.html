@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Treno Casuale</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="testata">
+  <div class="sopratitolo">un gioco di carte e di memoria</div>
+  <h1>Treno Casuale</h1>
+  <p class="sottotitolo">Sfida il computer: indovina la prossima carta, allunga il tuo treno, ricorda (se ci riesci).</p>
+</header>
+
+<main>
+<!-- ============================== IMPOSTAZIONI ============================== -->
+<section id="impostazioni" class="pannello">
+  <div class="griglia-imp">
+    <div class="blocco">
+      <h2>L'avversario</h2>
+      <p class="nota">Quante carte uscite ricorda il computer, oltre a quella sul tavolo.</p>
+      <div class="memoria-riga">
+        <input type="range" id="memoria" min="0" max="50" value="10" aria-label="Memoria del computer">
+        <output id="memoria-val">10</output>
+      </div>
+      <div id="memoria-nome" class="memoria-nome">Attento</div>
+      <div class="preset">
+        <button type="button" data-mem="0">Pesce rosso <small>0</small></button>
+        <button type="button" data-mem="3">Distratto <small>3</small></button>
+        <button type="button" data-mem="10">Attento <small>10</small></button>
+        <button type="button" data-mem="25">Elefante <small>25</small></button>
+        <button type="button" data-mem="50">Contatore <small>tutte</small></button>
+      </div>
+    </div>
+
+    <div class="blocco">
+      <h2>Le domande</h2>
+      <p class="nota">A ogni carta si estrae una domanda tra quelle scelte.</p>
+      <div class="chips" id="tipi">
+        <label class="chip"><input type="checkbox" value="0" checked><span>▲▼ Più alta o più bassa?</span></label>
+        <label class="chip"><input type="checkbox" value="1"><span>●○ Rossa o nera?</span></label>
+        <label class="chip"><input type="checkbox" value="2"><span>♥♠ Di che seme?</span></label>
+        <label class="chip"><input type="checkbox" value="3"><span>[ ] Dentro o fuori?</span></label>
+      </div>
+      <p id="avviso-tipi" class="avviso" hidden>Scegli almeno un tipo di domanda.</p>
+    </div>
+
+    <div class="blocco">
+      <h2>La partita</h2>
+      <div class="campo">
+        <span>Chi comincia</span>
+        <div class="segmenti" id="inizio">
+          <label><input type="radio" name="inizio" value="umano" checked><span>Tu</span></label>
+          <label><input type="radio" name="inizio" value="cpu"><span>Computer</span></label>
+          <label><input type="radio" name="inizio" value="caso"><span>A caso</span></label>
+        </div>
+      </div>
+      <div class="campo">
+        <span>Velocità del computer</span>
+        <div class="segmenti" id="velocita">
+          <label><input type="radio" name="vel" value="1600"><span>Lenta</span></label>
+          <label><input type="radio" name="vel" value="900" checked><span>Normale</span></label>
+          <label><input type="radio" name="vel" value="350"><span>Veloce</span></label>
+        </div>
+      </div>
+      <div class="campo">
+        <span>Aiuti</span>
+        <label class="spunta"><input type="checkbox" id="aiuto-uscite"> mostra le carte già uscite</label>
+        <label class="spunta"><input type="checkbox" id="aiuto-prob"> mostra le probabilità vere</label>
+        <label class="spunta"><input type="checkbox" id="aiuto-pensiero" checked> mostra il ragionamento del computer</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="previsione" id="previsione">
+    <span class="previsione-titolo">Quanto è forte?</span>
+    <span id="previsione-testo">calcolo in corso…</span>
+  </div>
+
+  <div class="azioni">
+    <button type="button" id="inizia" class="primario">Inizia la partita</button>
+  </div>
+
+  <details class="regole">
+    <summary>Le regole</summary>
+    <ul>
+      <li>Si gioca con un mazzo da 52 carte senza jolly; l'asso vale 1, il re 13.</li>
+      <li>Si scopre una carta. Chi ha la mano risponde a una domanda sulla <em>prossima</em> carta.
+        Se indovina prende un punto e continua: il suo <em>treno</em> si allunga. Se sbaglia, la mano passa.</li>
+      <li><b>Più alta o più bassa?</b> Se esce una carta dello stesso valore, la risposta vale comunque.</li>
+      <li><b>Rossa o nera?</b> e <b>Di che seme?</b> parlano della prossima carta.</li>
+      <li><b>Dentro o fuori?</b> La prossima carta cadrà strettamente tra i valori delle ultime due carte, o fuori?
+        Se è uguale a uno dei due estremi, la risposta vale comunque.</li>
+      <li>Si va avanti per 51 domande, finché il mazzo finisce. Vince chi ha più punti.</li>
+      <li>Il computer sceglie sempre la risposta con più carte favorevoli tra quelle che <em>non</em> ricorda:
+        con memoria 0 conosce solo la carta sul tavolo, con memoria 50 ricorda tutto.</li>
+      <li>Tastiera: <kbd>↑</kbd>/<kbd>↓</kbd> alta/bassa, <kbd>R</kbd>/<kbd>N</kbd> rossa/nera,
+        <kbd>1</kbd>–<kbd>4</kbd> ♥ ♦ ♣ ♠, <kbd>D</kbd>/<kbd>F</kbd> dentro/fuori.</li>
+    </ul>
+  </details>
+</section>
+
+<!-- ============================== PARTITA ============================== -->
+<section id="partita" class="pannello" hidden>
+  <div class="tabellone">
+    <div class="giocatore" id="g-umano">
+      <div class="g-nome">Tu</div>
+      <div class="g-punti" id="punti-umano">0</div>
+      <div class="g-treno" id="treno-umano"></div>
+    </div>
+    <div class="contatore">
+      <div class="dom-num" id="dom-num">domanda 1 di 51</div>
+      <div class="barra"><div id="barra-fill"></div></div>
+    </div>
+    <div class="giocatore" id="g-cpu">
+      <div class="g-nome" id="nome-cpu">Computer</div>
+      <div class="g-punti" id="punti-cpu">0</div>
+      <div class="g-treno" id="treno-cpu"></div>
+    </div>
+  </div>
+
+  <div class="tavolo">
+    <div class="mazzo">
+      <div class="carta dorso"></div>
+      <div class="mazzo-num" id="mazzo-num">51</div>
+    </div>
+    <div class="slot-prec">
+      <div id="carta-prec"></div>
+      <div class="etichetta">precedente</div>
+    </div>
+    <div class="slot-tav">
+      <div id="carta-tav"></div>
+      <div class="etichetta">sul tavolo</div>
+    </div>
+  </div>
+
+  <div class="domanda" id="domanda">
+    <div class="di-chi" id="di-chi">Tocca a te</div>
+    <div class="testo-domanda" id="testo-domanda"></div>
+    <div class="risposte" id="risposte"></div>
+  </div>
+
+  <div class="messaggio" id="messaggio">&nbsp;</div>
+  <div class="pensiero" id="pensiero" hidden></div>
+
+  <div class="uscite" id="uscite" hidden></div>
+
+  <div class="azioni azioni-partita">
+    <button type="button" id="abbandona" class="secondario">Abbandona</button>
+  </div>
+</section>
+
+<!-- ============================== FINE ============================== -->
+<div class="velo" id="fine" hidden>
+  <div class="finestra">
+    <h2 id="fine-titolo"></h2>
+    <p id="fine-sotto"></p>
+    <table class="stat">
+      <thead><tr><th></th><th>Tu</th><th id="stat-cpu">Computer</th></tr></thead>
+      <tbody id="stat-corpo"></tbody>
+    </table>
+    <p class="nota" id="fine-nota"></p>
+    <div class="azioni">
+      <button type="button" id="rivincita" class="primario">Rivincita</button>
+      <button type="button" id="cambia" class="secondario">Cambia impostazioni</button>
+    </div>
+  </div>
+</div>
+</main>
+
+<footer>Treno Casuale · un gioco di Edoardo</footer>
+
+<script src="js/gioco.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
